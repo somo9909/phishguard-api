@@ -4,12 +4,12 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
-from app.features import extract_url_features
+from app.features import explain_url_risk, extract_url_features
 
 app = FastAPI(
     title="PhishGuard URL Risk API",
-    description="Lightweight ML microservice for real-time phishing URL scoring.",
-    version="1.0.0",
+    description="Explainable ML microservice for real-time phishing URL scoring.",
+    version="1.1.0",
 )
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -23,7 +23,7 @@ class URLRequest(BaseModel):
     url: str = Field(
         ...,
         min_length=4,
-        json_schema_extra={"examples": ["http://paypal-verify-login.xyz/auth"]},
+        json_schema_extra={"examples": ["https://rnicrosoft.com"]},
     )
 
 
@@ -32,6 +32,7 @@ class ScanResponse(BaseModel):
     is_malicious: bool
     risk_score: float
     verdict: str
+    reasons: list[str]
 
 
 @app.get("/", include_in_schema=False)
@@ -53,10 +54,11 @@ def scan_url(payload: URLRequest):
         )
 
     raw_features = extract_url_features(payload.url)
+    reasons = explain_url_risk(payload.url)
     malicious_prob = float(model.predict_proba([raw_features])[0][1])
 
-    # Hybrid floor: if spoofed brand subdomain (index 6) or typosquatted domain (index 7) is triggered
-    if raw_features[6] == 1 or raw_features[7] == 1:
+    # Hybrid floor for confirmed brand spoofing, typosquatting, or raw IP host
+    if raw_features[6] == 1 or raw_features[7] == 1 or raw_features[8] == 1:
         malicious_prob = max(malicious_prob, 0.88)
 
     is_malicious = malicious_prob >= 0.5
@@ -73,4 +75,5 @@ def scan_url(payload: URLRequest):
         is_malicious=is_malicious,
         risk_score=round(malicious_prob, 4),
         verdict=verdict,
+        reasons=reasons,
     )

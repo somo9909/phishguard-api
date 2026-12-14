@@ -33,7 +33,7 @@
         </div>
         <div>
           <h1 class="text-xl font-bold tracking-tight text-white">PhishGuard <span class="text-cyan-400 font-normal">AI</span></h1>
-          <p class="text-xs text-slate-400">Real-Time Lexical URL Threat Scoring Engine</p>
+          <p class="text-xs text-slate-400">Explainable Lexical URL Threat Scoring Engine</p>
         </div>
       </div>
       <span id="api-status" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
@@ -74,6 +74,9 @@
         <button type="button" onclick="fillUrl('https://github.com/torvalds/linux')" class="mono text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition cursor-pointer">
           github.com
         </button>
+        <button type="button" onclick="fillUrl('https://rnicrosoft.com')" class="mono text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition cursor-pointer">
+          rnicrosoft.com
+        </button>
         <button type="button" onclick="fillUrl('https://amazon.com.account-verify.net/signin')" class="mono text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition cursor-pointer">
           spoofed-amazon
         </button>
@@ -101,6 +104,12 @@
         </div>
 
         <p id="scanned-url" class="mono text-xs text-slate-400 break-all bg-slate-950/60 p-3 rounded-lg border border-slate-800/80"></p>
+
+        <!-- Explainable Threat Signals -->
+        <div id="reasons-box" class="hidden space-y-2">
+          <p class="text-xs text-slate-400 uppercase tracking-wider">Detected Risk Signals</p>
+          <ul id="reasons-list" class="space-y-1.5 text-xs"></ul>
+        </div>
       </div>
     </div>
 
@@ -127,6 +136,8 @@
     const scoreText = document.getElementById('score-text');
     const scoreBar = document.getElementById('score-bar');
     const scannedUrl = document.getElementById('scanned-url');
+    const reasonsBox = document.getElementById('reasons-box');
+    const reasonsList = document.getElementById('reasons-list');
     const historySection = document.getElementById('history-section');
     const historyList = document.getElementById('history-list');
 
@@ -191,6 +202,19 @@
         verdictText.textContent = 'SAFE';
         verdictText.classList.add('text-emerald-400');
         scoreBar.classList.add('bg-emerald-400');
+      }
+
+      reasonsList.innerHTML = '';
+      if (data.reasons && data.reasons.length > 0) {
+        reasonsBox.classList.remove('hidden');
+        data.reasons.forEach(reason => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center gap-2 text-rose-300 bg-rose-500/10 border border-rose-500/20 px-3 py-2 rounded-lg';
+          li.innerHTML = `<span>⚠️</span><span>${reason}</span>`;
+          reasonsList.appendChild(li);
+        });
+      } else {
+        reasonsBox.classList.add('hidden');
       }
     }
 
