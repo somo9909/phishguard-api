@@ -47,16 +47,16 @@ MALICIOUS_URLS = [
 
 
 def load_dataset() -> tuple[list[str], list[int]]:
-    csv_path = Path("data/urls.csv")
-    if csv_path.exists():
-        urls, labels = [], []
-        with csv_path.open("r", encoding="utf-8") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                urls.append(row["url"].strip())
-                labels.append(int(row["label"]))
-        print(f"Loaded {len(urls)} URLs from {csv_path}")
-        return urls, labels
+    for candidate in (Path("data/urls.csv"), Path("data/train_urls.csv")):
+        if candidate.exists():
+            urls, labels = [], []
+            with candidate.open("r", encoding="utf-8") as f:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    urls.append(row["url"].strip())
+                    labels.append(int(row["label"]))
+            print(f"Loaded {len(urls)} URLs from {candidate}")
+            return urls, labels
 
     print("Using built-in seed dataset (add data/urls.csv to scale to 50k+ URLs)")
     urls = BENIGN_URLS + MALICIOUS_URLS

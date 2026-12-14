@@ -4,5 +4,6 @@ __pycache__/
 .env
 .vscode/
 .idea/
-data/
+data/*
+!data/train_urls.csv
 verified_online.csv
