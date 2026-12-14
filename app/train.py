@@ -30,6 +30,10 @@ MALICIOUS_URLS = [
     "http://89.208.107.12/admin/login.html",
     "https://amazon.com.account-verify.net/signin",
     "https://paypal.com.secure-login-update.org/auth",
+    "https://rnicrosoft.com/login",
+    "https://rnicrosoft.com/login",
+    "https://paypa1.com/signin",
+    "https://paypa1.com/signin"
 ]
 
 
