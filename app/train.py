@@ -33,7 +33,11 @@ MALICIOUS_URLS = [
     "https://rnicrosoft.com/login",
     "https://rnicrosoft.com/login",
     "https://paypa1.com/signin",
-    "https://paypa1.com/signin"
+    "https://paypa1.com/signin",
+    "https://rnicrosoft.com",
+    "https://paypa1.com/signin",
+    "https://g00gle.com/login",
+    "https://arnazon.com/account"
 ]
 
 

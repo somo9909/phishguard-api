@@ -52,8 +52,13 @@ def scan_url(payload: URLRequest):
             detail="Model artifact not found. Run 'python -m app.train' first.",
         )
 
-    features = [extract_url_features(payload.url)]
-    malicious_prob = float(model.predict_proba(features)[0][1])
+    raw_features = extract_url_features(payload.url)
+    malicious_prob = float(model.predict_proba([raw_features])[0][1])
+
+    # Hybrid floor: if spoofed brand subdomain (index 6) or typosquatted domain (index 7) is triggered
+    if raw_features[6] == 1 or raw_features[7] == 1:
+        malicious_prob = max(malicious_prob, 0.88)
+
     is_malicious = malicious_prob >= 0.5
 
     if malicious_prob >= 0.75:
