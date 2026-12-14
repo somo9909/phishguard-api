@@ -9,6 +9,19 @@ LOCAL_PHISHTANK_CSV = "verified_online.csv"
 TRANCO_ZIP_URL = "https://tranco-list.eu/top-1m.csv.zip"
 TARGET_PER_CLASS = 10000  # 10,000 malicious + 10,000 benign = 20,000 total URLs
 
+BENIGN_PATHS = [
+    "",
+    "",
+    "",
+    "/about",
+    "/docs/getting-started",
+    "/blog/engineering-update",
+    "/products/overview",
+    "/help/articles/204819",
+    "/en-us/security",
+    "/drive/my-drive",
+]
+
 
 def load_local_phishing_urls(path: str, limit: int) -> list[str]:
     print(f"Reading phishing URLs from {path}...")
@@ -35,6 +48,7 @@ def fetch_benign_urls(limit: int) -> list[str]:
     with urllib.request.urlopen(req, timeout=30) as resp:
         zip_bytes = io.BytesIO(resp.read())
 
+    rng = random.Random(42)
     with zipfile.ZipFile(zip_bytes) as zf:
         csv_name = zf.namelist()[0]
         with zf.open(csv_name) as f:
@@ -43,7 +57,8 @@ def fetch_benign_urls(limit: int) -> list[str]:
             for row in reader:
                 if len(row) >= 2:
                     domain = row[1].strip()
-                    urls.append(f"https://{domain}")
+                    path = rng.choice(BENIGN_PATHS)
+                    urls.append(f"https://{domain}{path}")
                 if len(urls) >= limit:
                     break
     print(f"Collected {len(urls)} benign URLs.")
