@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishGuard — URL Threat Scanner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      background-image: radial-gradient(circle at 50% 0%, #16223b 0%, #090d16 65%);
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass {
+      background: rgba(17, 24, 39, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col items-center justify-center p-6">
+
+  <div class="w-full max-w-2xl space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white">PhishGuard <span class="text-cyan-400 font-normal">AI</span></h1>
+          <p class="text-xs text-slate-400">Real-Time Lexical URL Threat Scoring Engine</p>
+        </div>
+      </div>
+      <span id="api-status" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Engine Online
+      </span>
+    </div>
+
+    <!-- Main Scanner Card -->
+    <div class="glass rounded-2xl p-6 shadow-2xl space-y-5">
+      <form id="scan-form" class="space-y-3">
+        <label for="url-input" class="block text-xs font-medium uppercase tracking-wider text-slate-400">
+          Target URL to Inspect
+        </label>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input
+            id="url-input"
+            type="text"
+            required
+            placeholder="https://example.com/login"
+            class="mono flex-1 bg-slate-950/80 border border-slate-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition"
+          />
+          <button
+            type="submit"
+            id="scan-btn"
+            class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-6 py-3 rounded-xl text-sm transition flex items-center justify-center gap-2 cursor-pointer shrink-0"
+          >
+            <span>Analyze URL</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+            </svg>
+          </button>
+        </div>
+      </form>
+
+      <!-- Sample Quick-Test Pills -->
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <span class="text-xs text-slate-500">Try sample:</span>
+        <button type="button" onclick="fillUrl('https://github.com/torvalds/linux')" class="mono text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition cursor-pointer">
+          github.com
+        </button>
+        <button type="button" onclick="fillUrl('https://amazon.com.account-verify.net/signin')" class="mono text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition cursor-pointer">
+          spoofed-amazon
+        </button>
+        <button type="button" onclick="fillUrl('http://192.168.1.45/login-secure-update/verify.php')" class="mono text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition cursor-pointer">
+          raw-ip-phish
+        </button>
+      </div>
+
+      <!-- Result Box (Hidden initially) -->
+      <div id="result-box" class="hidden pt-4 border-t border-slate-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-400 uppercase tracking-wider">Threat Verdict</p>
+            <h2 id="verdict-text" class="text-2xl font-bold mt-0.5">—</h2>
+          </div>
+          <div class="text-right">
+            <p class="text-xs text-slate-400 uppercase tracking-wider">Risk Probability</p>
+            <p id="score-text" class="mono text-2xl font-bold mt-0.5">0%</p>
+          </div>
+        </div>
+
+        <!-- Risk Progress Bar -->
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="score-bar" class="h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <p id="scanned-url" class="mono text-xs text-slate-400 break-all bg-slate-950/60 p-3 rounded-lg border border-slate-800/80"></p>
+      </div>
+    </div>
+
+    <!-- Recent Scans History -->
+    <div id="history-section" class="hidden glass rounded-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Session Scan Log</h3>
+        <button onclick="clearHistory()" class="text-xs text-slate-500 hover:text-slate-300 cursor-pointer">Clear</button>
+      </div>
+      <div id="history-list" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center text-xs text-slate-500">
+      Powered by FastAPI &amp; Random Forest Classifier • <a href="/docs" class="text-cyan-400 hover:underline">API Docs</a>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('scan-form');
+    const urlInput = document.getElementById('url-input');
+    const resultBox = document.getElementById('result-box');
+    const verdictText = document.getElementById('verdict-text');
+    const scoreText = document.getElementById('score-text');
+    const scoreBar = document.getElementById('score-bar');
+    const scannedUrl = document.getElementById('scanned-url');
+    const historySection = document.getElementById('history-section');
+    const historyList = document.getElementById('history-list');
+
+    function fillUrl(sample) {
+      urlInput.value = sample;
+      form.dispatchEvent(new Event('submit'));
+    }
+
+    function clearHistory() {
+      historyList.innerHTML = '';
+      historySection.classList.add('hidden');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const targetUrl = urlInput.value.trim();
+      if (!targetUrl) return;
+
+      const btn = document.getElementById('scan-btn');
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+
+      try {
+        const res = await fetch('/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: targetUrl })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Scan failed');
+
+        renderResult(data);
+        addHistoryItem(data);
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+      }
+    });
+
+    function renderResult(data) {
+      resultBox.classList.remove('hidden');
+      const pct = Math.round(data.risk_score * 100);
+      scoreText.textContent = `${pct}%`;
+      scoreBar.style.width = `${Math.max(pct, 4)}%`;
+      scannedUrl.textContent = data.url;
+
+      verdictText.className = 'text-2xl font-bold mt-0.5';
+      scoreBar.className = 'h-full transition-all duration-500 rounded-full';
+
+      if (data.verdict === 'HIGH_RISK') {
+        verdictText.textContent = 'HIGH RISK — PHISHING';
+        verdictText.classList.add('text-rose-400');
+        scoreBar.classList.add('bg-rose-500');
+      } else if (data.verdict === 'SUSPICIOUS') {
+        verdictText.textContent = 'SUSPICIOUS';
+        verdictText.classList.add('text-amber-400');
+        scoreBar.classList.add('bg-amber-400');
+      } else {
+        verdictText.textContent = 'SAFE';
+        verdictText.classList.add('text-emerald-400');
+        scoreBar.classList.add('bg-emerald-400');
+      }
+    }
+
+    function addHistoryItem(data) {
+      historySection.classList.remove('hidden');
+      const badgeColor =
+        data.verdict === 'HIGH_RISK' ? 'text-rose-400 bg-rose-500/10 border-rose-500/20' :
+        data.verdict === 'SUSPICIOUS' ? 'text-amber-400 bg-amber-500/10 border-amber-500/20' :
+        'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+
+      const item = document.createElement('div');
+      item.className = 'flex items-center justify-between gap-3 bg-slate-950/60 px-3 py-2 rounded-lg border border-slate-800/80 text-xs';
+      item.innerHTML = `
+        <span class="mono text-slate-300 truncate">${data.url}</span>
+        <span class="px-2 py-0.5 rounded border font-medium shrink-0 ${badgeColor}">
+          ${data.verdict} (${Math.round(data.risk_score * 100)}%)
+        </span>
+      `;
+      historyList.prepend(item);
+    }
+  </script>
+</body>
+</html>
